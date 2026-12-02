@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "leefty",
+  "version": "${version}",
+  "name": "Leefty",
+  "description": "Leefty - ein Herbst-Client fuer Singleplayer und private Testserver: HUD, ESP, Radar, Chunk-Scanner und ein eigenes Menue.",
+  "authors": ["Leefty"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.leefty.LeeftyClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

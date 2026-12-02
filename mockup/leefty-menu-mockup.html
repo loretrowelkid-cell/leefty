@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leefty Menü-Mockup</title>
+<style>
+  :root {
+    --panel: rgba(20, 28, 22, .90);
+    --sidebar: rgba(14, 20, 15, .94);
+    --card: rgba(34, 44, 37, .82);
+    --card-hover: rgba(43, 56, 47, .94);
+    --field: #101712;
+    --orange: #f28c28;
+    --red: #d9482b;
+    --gold: #f2b84b;
+    --brown: #8b5a2b;
+    --green: #5c8a4d;
+    --text: #f5e9d6;
+    --dim: #b8a58c;
+    --border: rgba(242, 184, 75, .30);
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background: #0d130e;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Szene hinter dem Menü: unscharfer Spielhintergrund mit HUD-Andeutung */
+  .scene {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(900px 500px at 20% 15%, rgba(242,140,40,.35), transparent 60%),
+      radial-gradient(800px 520px at 85% 80%, rgba(217,72,43,.28), transparent 60%),
+      radial-gradient(700px 400px at 60% 30%, rgba(92,138,77,.35), transparent 65%),
+      linear-gradient(180deg, #3a2a18 0%, #1d2a1c 55%, #101a12 100%);
+    filter: blur(2px) saturate(1.1);
+  }
+  .scene::after {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 36px, transparent 36px 72px);
+  }
+  .hud-ghost { position: fixed; z-index: 1; font-size: 12px; pointer-events: none; opacity: .75; }
+  .hud-ghost .chip {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 4px 10px; display: inline-block; margin-bottom: 6px;
+  }
+  .hud-bl { left: 16px; bottom: 44px; border-radius: 8px; }
+  @media (max-width: 960px) { .hud-bl { display: none; } }
+  .hud-tl { left: 16px; top: 16px; }
+  .hud-tr { right: 16px; top: 16px; text-align: right; }
+  .hud-tr div { margin-bottom: 3px; font-weight: 600; }
+
+  /* Fallende Blätter */
+  .leaf {
+    position: fixed; top: -30px; z-index: 5; pointer-events: none;
+    border-radius: 85% 0 85% 0;
+    animation: fall linear infinite;
+    will-change: transform;
+  }
+  .leaf::after {
+    content: ""; position: absolute; left: 8%; right: -12%; top: 48%; height: 8%;
+    background: rgba(0,0,0,.32); border-radius: 2px;
+  }
+  @keyframes fall {
+    0%   { transform: translate3d(0, -40px, 0) rotate(0deg); opacity: 0; }
+    8%   { opacity: .85; }
+    25%  { transform: translate3d(40px, 25vh, 0) rotate(120deg); }
+    50%  { transform: translate3d(-30px, 52vh, 0) rotate(260deg); }
+    75%  { transform: translate3d(50px, 78vh, 0) rotate(380deg); }
+    92%  { opacity: .85; }
+    100% { transform: translate3d(0, 108vh, 0) rotate(520deg); opacity: 0; }
+  }
+
+  /* Stage skaliert das 580x360-Layout wie im Spiel */
+  .stage { position: fixed; inset: 0; display: grid; place-items: center; z-index: 3; }
+  .panel {
+    width: 580px; height: 360px; position: relative; flex: none;
+    transform-origin: center center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.4);
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    animation: pop .55s var(--ease) both;
+  }
+  @keyframes pop { from { opacity: 0; transform: var(--t) translateY(14px) scale(.95); } to { opacity: 1; transform: var(--t); } }
+
+  .sidebar {
+    position: absolute; left: 8px; top: 8px; bottom: 8px; width: 128px;
+    background: var(--sidebar); border-radius: 10px; padding: 12px 8px;
+    display: flex; flex-direction: column;
+  }
+  .logo { display: flex; align-items: center; gap: 8px; padding: 2px 6px 12px; border-bottom: 1px solid rgba(242,184,75,.14); margin-bottom: 8px; }
+  .logo .mark { position: relative; width: 26px; height: 24px; }
+  .logo .mark i { position: absolute; border-radius: 85% 0 85% 0; }
+  .logo .mark i:nth-child(1) { left: 0; top: 7px; width: 20px; height: 11px; background: var(--orange); transform: rotate(-40deg); }
+  .logo .mark i:nth-child(2) { left: 11px; top: 2px; width: 12px; height: 7px; background: var(--gold); transform: rotate(35deg); }
+  .logo b { font-size: 21px; letter-spacing: .3px; color: var(--gold); line-height: 1; }
+  .logo small { display: block; font-size: 9px; color: var(--dim); margin-top: 3px; }
+
+  .cats { position: relative; display: flex; flex-direction: column; gap: 2px; }
+  .cat-hl {
+    position: absolute; left: 0; right: 0; height: 28px; border-radius: 8px;
+    background: rgba(242,140,40,.17); transition: transform .35s var(--ease);
+  }
+  .cat-hl::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; background: var(--orange); border-radius: 2px; }
+  .cat {
+    position: relative; height: 28px; border: 0; background: none; color: var(--dim);
+    display: flex; align-items: center; gap: 9px; padding: 0 10px; font: inherit; font-size: 13px;
+    text-align: left; cursor: pointer; border-radius: 8px; transition: color .2s;
+  }
+  .cat:hover { color: var(--text); }
+  .cat.active { color: var(--gold); }
+  .cat .ico { width: 11px; height: 6px; border-radius: 85% 0 85% 0; background: currentColor; opacity: .55; transform: rotate(-30deg); }
+  .cat.active .ico { background: var(--orange); opacity: 1; }
+
+  .side-foot { margin-top: auto; padding: 0 4px; font-size: 11px; color: var(--dim); }
+  .side-foot span { color: var(--gold); }
+  .pill {
+    border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 11px;
+    border-radius: 99px; padding: 0 12px; height: 18px; color: #1b130b; background: var(--orange);
+    transition: filter .2s, transform .2s;
+  }
+  .pill:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .pill.red { background: var(--red); color: var(--text); }
+  .pill.green { background: var(--green); color: var(--text); }
+  .pill.gold { background: var(--gold); }
+  .edit-hud { width: 100%; height: 22px; margin-top: 8px; font-size: 12px; }
+
+  .content { position: absolute; left: 146px; right: 10px; top: 0; bottom: 0; }
+  .head { height: 41px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 0 7px; border-bottom: 1px solid rgba(242,184,75,.14); }
+  .head h2 { font-size: 21px; font-weight: 700; }
+  .head span { font-size: 11px; color: var(--dim); padding-bottom: 3px; }
+
+  .list { position: absolute; left: 0; right: 0; top: 46px; height: 262px; overflow-y: auto; padding-right: 8px; scrollbar-width: thin; scrollbar-color: var(--orange) transparent; }
+  .list.swap { animation: swap .35s var(--ease); }
+  @keyframes swap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .card { background: var(--card); border: 1px solid rgba(242,184,75,.14); border-radius: 8px; margin-bottom: 6px; overflow: hidden; transition: background .2s, border-color .25s; }
+  .card:hover { background: var(--card-hover); }
+  .card.on { border-color: rgba(242,140,40,.5); }
+  .card-head { height: 30px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; gap: 8px; }
+  .card-head .txt { flex: 1; min-width: 0; line-height: 1.15; }
+  .card-head .n { font-size: 12.5px; font-weight: 600; color: var(--dim); transition: color .25s; }
+  .card.on .n { color: var(--text); }
+  .card-head .d { font-size: 9.5px; color: var(--dim); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chev { color: var(--dim); font-size: 14px; width: 18px; text-align: center; transition: transform .3s var(--ease), color .2s; user-select: none; }
+  .card.open .chev { transform: rotate(45deg); color: var(--orange); }
+
+  .sw { position: relative; width: 34px; height: 16px; border-radius: 99px; background: var(--field); border: 1px solid rgba(242,184,75,.22); flex: none; transition: background .25s; cursor: pointer; }
+  .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text); transition: transform .28s var(--ease); }
+  .sw.on { background: var(--orange); }
+  .sw.on::after { transform: translateX(18px); }
+  .sw.sm { width: 26px; height: 12px; }
+  .sw.sm::after { width: 6px; height: 6px; }
+  .sw.sm.on::after { transform: translateX(14px); }
+
+  .settings { max-height: 0; transition: max-height .4s var(--ease); }
+  .card.open .settings { max-height: 420px; }
+  .settings-in { margin: 0 10px; padding: 6px 4px 8px; border-top: 1px solid rgba(242,184,75,.16); }
+  .row { padding: 4px 0; font-size: 11.5px; }
+  .row.line { display: flex; align-items: center; justify-content: space-between; min-height: 22px; }
+  .row .val { color: var(--gold); float: right; }
+  .slider { position: relative; height: 5px; border-radius: 3px; background: var(--field); margin: 8px 0 3px; cursor: pointer; }
+  .slider .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--orange), var(--gold)); }
+  .slider .knob { position: absolute; top: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--text); transform: translateX(-50%); box-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .mode { border: 1px solid rgba(242,140,40,.45); background: var(--field); color: var(--gold); font: inherit; font-size: 11px; border-radius: 99px; padding: 2px 10px; cursor: pointer; }
+  .mode:hover { border-color: var(--orange); }
+  .colors { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+  .hue { width: 170px; height: 9px; border-radius: 3px; position: relative; cursor: pointer; background: linear-gradient(90deg, #ff3b2b, #ffb62b, #d6ff2b, #2bff63, #2bd9ff, #2b4bff, #d62bff, #ff2b6b, #ff3b2b); }
+  .hue i { position: absolute; top: -2px; width: 2px; height: 13px; background: var(--text); transform: translateX(-1px); }
+  .chips { display: flex; gap: 4px; }
+  .chips b { width: 11px; height: 11px; border-radius: 3px; cursor: pointer; transition: transform .15s; }
+  .chips b:hover { transform: scale(1.2); }
+  .swatch { width: 28px; height: 12px; border-radius: 5px; border: 1px solid rgba(245,233,214,.45); float: right; }
+
+  .bar { position: absolute; left: 0; right: 10px; bottom: 14px; height: 28px; background: var(--field); border: 1px solid rgba(242,184,75,.26); border-radius: 10px; display: flex; align-items: center; padding: 0 10px; gap: 8px; transition: border-color .2s, box-shadow .2s; }
+  .bar:focus-within { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(242,140,40,.15); }
+  .bar svg { width: 13px; height: 13px; stroke: var(--dim); fill: none; stroke-width: 2; flex: none; }
+  .bar input { flex: 1; background: none; border: 0; outline: 0; color: var(--text); font: inherit; font-size: 12px; }
+  .bar input::placeholder { color: var(--dim); }
+
+  .profile .n { color: var(--text); }
+  .profile .btns { display: flex; gap: 5px; }
+  .empty { text-align: center; color: var(--dim); font-size: 12px; padding: 50px 0; }
+
+  .caption { position: fixed; z-index: 4; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 11px; color: var(--dim); padding: 0 16px; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="scene"></div>
+<div class="hud-ghost hud-tl">
+  <span class="chip"><b style="color:var(--gold)">Leefty</b> <span style="color:var(--dim)">v1.0.0</span></span><br>
+  <span class="chip">FPS <b style="color:var(--green)">144</b></span><br>
+  <span class="chip">214 &nbsp;64 &nbsp;-380</span>
+</div>
+<div class="hud-ghost hud-tr">
+  <div style="color:#d9482b">ESP</div><div style="color:#f28c28">ChunkScanner <span style="color:var(--dim)">6</span></div>
+  <div style="color:#f2b84b">SusChunks <span style="color:var(--dim)">2</span></div><div style="color:#9bc27f">AutoSprint</div>
+</div>
+
+<canvas id="region" class="hud-ghost hud-bl" width="280" height="340" style="width:140px;height:170px"></canvas>
+
+<div class="stage"><div class="panel" id="panel">
+  <aside class="sidebar">
+    <div class="logo"><div class="mark"><i></i><i></i></div><div><b>Leefty</b><small>autumn client</small></div></div>
+    <nav class="cats" id="cats"><div class="cat-hl" id="hl"></div></nav>
+    <div class="side-foot">Profile <span>default</span><button class="pill edit-hud">Edit HUD</button></div>
+  </aside>
+  <main class="content">
+    <div class="head"><h2 id="title"></h2><span id="count"></span></div>
+    <div class="list" id="list"></div>
+    <label class="bar">
+      <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg>
+      <input id="search" placeholder="Search for module" autocomplete="off" spellcheck="false">
+    </label>
+  </main>
+</div></div>
+<p class="caption">Vorschau des Leefty-Menüs (Rechts-Shift im Spiel). Im Spiel nutzt das Menü die Minecraft-Schrift.</p>
+
+<script>
+const C = { orange: '#f28c28', red: '#d9482b', gold: '#f2b84b', brown: '#8b5a2b', green: '#5c8a4d', cream: '#e8d5b0', violet: '#c77dff', sky: '#4fc3f7' };
+const chips = Object.values(C);
+
+const num = (name, val, min, max, step = 1) => ({ t: 'num', name, val, min, max, step });
+const bool = (name, val) => ({ t: 'bool', name, val });
+const mode = (name, val, modes) => ({ t: 'mode', name, val, modes });
+const color = (name, hue, hex) => ({ t: 'color', name, hue, hex });
+
+const data = {
+  'Combat': [
+    { n: 'Hitboxes', d: 'Sichtbare Trefferboxen', on: false, s: [bool('Players', true), bool('Mobs', true), color('Color', .02, C.red), num('Line Width', 1.5, .5, 6, .5), num('Range', 24, 4, 64, 2)] },
+  ],
+  'Movement': [
+    { n: 'AutoSprint', d: 'Sprintet automatisch beim Vorwärtslaufen', on: true, s: [] },
+    { n: 'Flight', d: 'Fliegen mit einstellbarer Geschwindigkeit', on: false, s: [num('Speed', .05, .02, .5, .01)] },
+    { n: 'FreeCam', d: 'Noclip-Flug mit Rückkehr zum Startpunkt', on: false, s: [num('Speed', .6, .1, 3, .1), bool('Return To Start', true)] },
+    { n: 'Step', d: 'Höhere Stufen ohne Springen', on: false, s: [num('Height', 1, .6, 2.5, .1)] },
+  ],
+  'Render': [
+    { n: 'ESP', d: 'Outline für Spieler, Mobs und Items', on: true, open: true, s: [bool('Players', true), bool('Mobs', true), bool('Items', true), color('Player Color', .12, C.gold), mode('Style', 'Outline', ['Outline', 'Filled', 'Both']), num('Outline Width', 2, 1, 8, .5), num('Range', 64, 8, 128, 4)] },
+    { n: 'ChunkScanner', d: 'Findet Truhen, Fässer, Spawner und Shulker', on: true, s: [num('Range (Chunks)', 8, 2, 16), bool('Chests', true), bool('Barrels', true), bool('Spawners', true), bool('Shulkers', true), bool('Chat Notify', false)] },
+    { n: 'SusChunks', d: 'Hebt ungewöhnlich dichte Chunks hervor', on: true, s: [num('Threshold (Score)', 14, 4, 60), num('Outline Width', 3, 1, 8, .5), bool('Chat Notify', true)] },
+    { n: 'LightFinder', d: 'Zeigt Spots, auf denen Monster spawnen können', on: true, s: [num('Range', 10, 4, 20), num('Vertical Range', 5, 2, 12), num('Max Sky Light', 7, 0, 15), color('Color', .02, C.red), num('Alpha', 100, 20, 200, 10)] },
+    { n: 'ItemOutline', d: 'Umriss um Tools und Items in der Hand', on: false, s: [mode('Mode', 'Pulse', ['Pulse', 'Autumn', 'Solid']), bool('Only Tools & Gear', false)] },
+    { n: 'Fullbright', d: 'Volle Helligkeit überall', on: false, s: [] },
+    { n: 'CustomFOV', d: 'Eigenes Sichtfeld', on: false, s: [num('FOV', 90, 30, 110)] },
+    { n: 'NoRender', d: 'Schaltet Partikel, Hurt-Cam und Wackeln ab', on: false, s: [bool('Particles', true), bool('Hurt Camera', true), bool('View Bobbing', false)] },
+    { n: 'Crosshair', d: 'Eigenes Fadenkreuz im Herbststil', on: false, s: [mode('Style', 'Cross', ['Cross', 'Dot', 'Cross+Dot', 'Ring']), num('Size', 5, 1, 12), num('Gap', 2, 0, 8), color('Color', .08, C.orange)] },
+  ],
+  'Player': [
+    { n: 'AutoTool', d: 'Wählt das beste Werkzeug beim Abbauen', on: true, s: [bool('Switch Back', true)] },
+    { n: 'FastBreak', d: 'Schnelleres Abbauen per Eile-Effekt', on: false, s: [num('Haste Level', 2, 1, 6)] },
+    { n: 'AutoRespawn', d: 'Wiederbelebt dich automatisch nach dem Tod', on: false, s: [num('Delay (Ticks)', 10, 0, 60, 2)] },
+  ],
+  'Misc': [
+    { n: 'DeathPoint', d: 'Merkt sich, wo du gestorben bist', on: true, s: [] },
+    { n: 'AutoSave', d: 'Speichert dein Profil automatisch', on: true, s: [num('Interval (Min)', 5, 1, 30)] },
+  ],
+  'HUD/GUI': [
+    { n: 'Watermark', d: 'Leefty-Logo mit Version', on: true, s: [] },
+    { n: 'ModuleList', d: 'Zeigt aktive Module an', on: true, s: [bool('Background', true), bool('Show Info', true)] },
+    { n: 'Coordinates', d: 'Koordinaten und Blickrichtung', on: true, s: [bool('Nether/Overworld Coords', true), bool('Facing', true)] },
+    { n: 'FPS', d: 'Bilder pro Sekunde', on: true, s: [bool('Color By Value', true)] },
+    { n: 'Armor', d: 'Rüstungsanzeige mit Haltbarkeit', on: false, s: [mode('Layout', 'Horizontal', ['Horizontal', 'Vertical'])] },
+    { n: 'Radar', d: 'Mobs und Items in der Nähe', on: true, s: [num('Size', 90, 60, 160, 10), num('Range', 32, 8, 96, 4), bool('Players', true), bool('Mobs', true), bool('Items', true), bool('Rotate With View', true)] },
+    { n: 'RegionMap', d: 'Region (r.X.Z) und Chunk-Raster', on: true, s: [num('Cell Size', 4, 3, 6), bool('Show Storage Finds', true), num('Sus Score', 14, 4, 60)] },
+    { n: 'TargetInfo', d: 'Name und Leben des anvisierten Ziels', on: false, s: [] },
+    { n: 'Interface', d: 'Aussehen und Animationen des Menüs', on: true, s: [bool('Falling Leaves', true), num('Leaf Count', 36, 8, 90, 2), num('Animation Speed', 1, .5, 2, .1), bool('Show Descriptions', true)] },
+  ],
+  'Config': 'config',
+};
+const profiles = ['default', 'building', 'stash-hunt'];
+const cats = Object.keys(data);
+let current = 'Render';
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const fmt = (s) => (s.step >= 1 || Number.isInteger(s.val)) ? String(Math.round(s.val)) : s.val.toFixed(2);
+const hsl = (h) => `hsl(${Math.round(h * 360)} 85% 55%)`;
+
+function renderSettings(m, wrap) {
+  m.s.forEach((s) => {
+    const row = el('div', 'row' + (s.t === 'bool' || s.t === 'mode' ? ' line' : ''));
+    if (s.t === 'bool') {
+      row.append(el('span', null, s.name));
+      const sw = el('div', 'sw sm' + (s.val ? ' on' : ''));
+      sw.onclick = () => { s.val = !s.val; sw.classList.toggle('on', s.val); };
+      row.append(sw);
+    } else if (s.t === 'num') {
+      const val = el('span', 'val', fmt(s));
+      row.append(el('span', null, s.name), val);
+      const sl = el('div', 'slider', '<div class="fill"></div><div class="knob"></div>');
+      const paint = () => { const f = (s.val - s.min) / (s.max - s.min); $('.fill', sl).style.width = f * 100 + '%'; $('.knob', sl).style.left = f * 100 + '%'; val.textContent = fmt(s); };
+      const set = (ev) => {
+        const r = sl.getBoundingClientRect(); const f = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+        s.val = Math.min(s.max, Math.max(s.min, Math.round((s.min + f * (s.max - s.min)) / s.step) * s.step)); paint();
+      };
+      sl.onpointerdown = (e) => { sl.setPointerCapture(e.pointerId); set(e); sl.onpointermove = set; };
+      sl.onpointerup = () => { sl.onpointermove = null; };
+      row.append(sl); paint();
+    } else if (s.t === 'mode') {
+      row.append(el('span', null, s.name));
+      const b = el('button', 'mode', s.val);
+      b.onclick = () => { s.val = s.modes[(s.modes.indexOf(s.val) + 1) % s.modes.length]; b.textContent = s.val; };
+      row.append(b);
+    } else if (s.t === 'color') {
+      const sw = el('span', 'swatch'); sw.style.background = s.hex;
+      row.append(el('span', null, s.name), sw);
+      const line = el('div', 'colors');
+      const hue = el('div', 'hue', '<i></i>'); const mark = $('i', hue);
+      mark.style.left = s.hue * 100 + '%';
+      const pick = (ev) => { const r = hue.getBoundingClientRect(); s.hue = Math.min(.999, Math.max(0, (ev.clientX - r.left) / r.width)); s.hex = hsl(s.hue); sw.style.background = s.hex; mark.style.left = s.hue * 100 + '%'; };
+      hue.onpointerdown = (e) => { hue.setPointerCapture(e.pointerId); pick(e); hue.onpointermove = pick; };
+      hue.onpointerup = () => { hue.onpointermove = null; };
+      const cw = el('div', 'chips');
+      chips.forEach((c) => { const b = el('b'); b.style.background = c; b.onclick = () => { s.hex = c; sw.style.background = c; }; cw.append(b); });
+      line.append(hue, cw); row.append(line);
+    }
+    wrap.append(row);
+  });
+}
+
+function moduleCard(m) {
+  const card = el('div', 'card' + (m.on ? ' on' : '') + (m.open ? ' open' : ''));
+  const head = el('div', 'card-head');
+  head.append(el('div', 'txt', `<div class="n">${m.n}</div><div class="d">${m.d}</div>`));
+  if (m.s.length) head.append(el('span', 'chev', '+'));
+  const sw = el('div', 'sw' + (m.on ? ' on' : '')); head.append(sw);
+  const toggle = () => { m.on = !m.on; sw.classList.toggle('on', m.on); card.classList.toggle('on', m.on); };
+  const expand = () => { if (m.s.length) card.classList.toggle('open'); };
+  sw.onclick = (e) => { e.stopPropagation(); toggle(); };
+  head.onclick = toggle;
+  head.oncontextmenu = (e) => { e.preventDefault(); expand(); };
+  const chev = $('.chev', head); if (chev) chev.onclick = (e) => { e.stopPropagation(); expand(); };
+  card.append(head);
+  if (m.s.length) { const wrap = el('div', 'settings'); const inner = el('div', 'settings-in'); renderSettings(m, inner); wrap.append(inner); card.append(wrap); }
+  return card;
+}
+
+function profileCard(name) {
+  const card = el('div', 'card profile' + (name === 'default' ? ' on' : ''));
+  const head = el('div', 'card-head');
+  head.append(el('div', 'txt', `<div class="n">${name}</div><div class="d">${name === 'default' ? 'active' : 'profile'}</div>`));
+  const btns = el('div', 'btns', '<button class="pill green">Load</button><button class="pill gold">Save</button><button class="pill red">Delete</button>');
+  head.append(btns); card.append(head); return card;
+}
+
+function render(animate = true) {
+  const q = $('#search').value.trim().toLowerCase();
+  const list = $('#list');
+  list.innerHTML = '';
+  let title = current, count;
+  if (data[current] === 'config' && !q) {
+    const nu = el('div', 'card'); const h = el('div', 'card-head');
+    h.append(el('div', 'txt', '<div class="n" style="color:var(--text)">Save current settings as new profile</div><div class="d">type a name in the bar below</div>'), el('button', 'pill', 'Save'));
+    nu.append(h); list.append(nu); profiles.forEach((p) => list.append(profileCard(p))); count = profiles.length + ' profiles';
+  } else {
+    let mods = q ? Object.entries(data).filter(([, v]) => Array.isArray(v)).flatMap(([, v]) => v).filter((m) => m.n.toLowerCase().includes(q)) : (Array.isArray(data[current]) ? data[current] : []);
+    if (q) title = 'Search results';
+    mods.forEach((m) => list.append(moduleCard(m)));
+    if (!mods.length) list.append(el('div', 'empty', 'No modules found'));
+    count = mods.length + ' modules';
+  }
+  $('#title').textContent = title; $('#count').textContent = count;
+  if (animate) { list.classList.remove('swap'); void list.offsetWidth; list.classList.add('swap'); }
+}
+
+function buildCats() {
+  const nav = $('#cats');
+  cats.forEach((c, i) => {
+    const b = el('button', 'cat' + (c === current ? ' active' : ''), `<span class="ico"></span>${c}`);
+    b.onclick = () => { current = c; $('#search').value = ''; nav.querySelectorAll('.cat').forEach((x) => x.classList.toggle('active', x === b)); moveHl(); render(); };
+    nav.append(b);
+  });
+  moveHl();
+}
+function moveHl() { const i = cats.indexOf(current); $('#hl').style.transform = `translateY(${i * 30}px)`; }
+$('#search').addEventListener('input', () => render(false));
+
+function fit() {
+  const panel = $('#panel');
+  const s = Math.min((innerWidth - 32) / 580, (innerHeight - 60) / 360, innerWidth > 1100 ? 1.5 : 1.9);
+  panel.style.setProperty('--t', `scale(${s})`);
+  panel.style.transform = `scale(${s})`;
+}
+addEventListener('resize', fit);
+
+function leaves() {
+  const palette = ['#f28c28', '#d9482b', '#f2b84b', '#8b5a2b', '#b5651d', '#5c8a4d'];
+  for (let i = 0; i < 26; i++) {
+    const l = el('div', 'leaf'); const w = 9 + Math.random() * 12;
+    Object.assign(l.style, { left: Math.random() * 100 + 'vw', width: w + 'px', height: w * .55 + 'px', background: palette[i % palette.length], animationDuration: 9 + Math.random() * 10 + 's', animationDelay: -Math.random() * 18 + 's' });
+    document.body.append(l);
+  }
+}
+function regionMap() {
+  const cv = $('#region'), g = cv.getContext('2d'); g.scale(2, 2);
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  rr(.5, .5, 139, 169, 7); g.fillStyle = 'rgba(20,28,22,.94)'; g.fill(); g.strokeStyle = 'rgba(242,184,75,.4)'; g.stroke();
+  g.font = '600 11px Segoe UI, system-ui, sans-serif'; g.fillStyle = C.gold; g.fillText('Region r.-3.4', 8, 16);
+  g.font = '10px Segoe UI, system-ui, sans-serif'; g.fillStyle = '#b8a58c'; g.fillText('Chunk 12, 20', 8, 28);
+  const cell = 4, ox = 6, oy = 36; g.fillStyle = '#101712'; g.fillRect(ox - 1, oy - 1, 130, 130);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let z = 0; z < 32; z++) for (let x = 0; x < 32; x++) {
+    const d = Math.hypot(x - 12, z - 20); if (d > 15 + rnd() * 2) continue;
+    let c = 'rgba(92,138,77,.6)';
+    if (rnd() > .93) c = C.gold; if ((x === 7 && z === 14) || (x === 8 && z === 14) || (x === 17 && z === 24)) c = C.red;
+    g.fillStyle = c; g.fillRect(ox + x * cell, oy + z * cell, cell - 1, cell - 1);
+  }
+  g.fillStyle = 'rgba(184,165,140,.2)'; [8, 16, 24].forEach((i) => { g.fillRect(ox + i * cell - 1, oy, 1, 128); g.fillRect(ox, oy + i * cell - 1, 128, 1); });
+  g.fillStyle = '#000'; g.fillRect(12 * cell + ox + 1, 20 * cell + oy, 6, 6); g.fillStyle = C.orange; g.fillRect(12 * cell + ox + 2, 20 * cell + oy + 1, 4, 4);
+}
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) leaves();
+regionMap();
+buildCats(); render(false); fit();
+</script>
+</body>
+</html>
